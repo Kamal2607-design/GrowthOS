@@ -1,8 +1,6 @@
-import { generateWithQwen } from './qwen.service.js';
+import { generateWithQwen } from "./qwen.service.js";
 
-import {
-  buildReflectionAnalysisPrompt,
-} from './reflection-prompt.service.js'; 
+import { buildReflectionAnalysisPrompt } from "./reflection-prompt.service.js";
 
 export async function analyzeReflection({
   reflection,
@@ -11,25 +9,23 @@ export async function analyzeReflection({
   actions,
   dailyProgress,
 }) {
-  const prompt =
-    buildReflectionAnalysisPrompt({
-      reflection,
-      vision,
-      goals,
-      actions,
-      dailyProgress,
-    });
+  const prompt = buildReflectionAnalysisPrompt({
+    reflection,
+    vision,
+    goals,
+    actions,
+    dailyProgress,
+  });
 
-  console.log(
-    'Sending reflection analysis prompt to Qwen...'
-  );
+  console.log("Sending reflection analysis prompt to Qwen...");
 
-  const result =
-    await generateWithQwen(prompt);
+  const result = await generateWithQwen(prompt, {
+    format: "json",
+    maxTokens: 700,
+    timeoutMs: 120000,
+  });
 
-  console.log(
-    'Qwen reflection analysis response:'
-  );
+  console.log("Qwen reflection analysis response:");
 
   console.log(result.response);
 
@@ -38,133 +34,100 @@ export async function analyzeReflection({
   try {
     parsed = JSON.parse(result.response);
   } catch (error) {
-    console.error(
-      'Failed to parse Qwen reflection JSON:',
-      error
-    );
+    console.error("Failed to parse Qwen reflection JSON:", error);
 
-    console.error(
-      'Raw Qwen response:',
-      result.response
-    );
+    console.error("Raw Qwen response:", result.response);
 
     throw new Error(
-      'Qwen returned an invalid reflection analysis JSON response.'
+      "Qwen returned an invalid reflection analysis JSON response.",
     );
   }
 
   if (!parsed) {
-    throw new Error(
-      'Qwen returned an empty reflection analysis.'
-    );
+    throw new Error("Qwen returned an empty reflection analysis.");
   }
 
   if (
-    typeof parsed.summary !== 'string' ||
-    typeof parsed.moodAnalysis !== 'string' ||
-    typeof parsed.productivityAnalysis !== 'string'
+    typeof parsed.summary !== "string" ||
+    typeof parsed.moodAnalysis !== "string" ||
+    typeof parsed.productivityAnalysis !== "string"
   ) {
-    throw new Error(
-      'Qwen reflection analysis has an invalid structure.'
-    );
+    throw new Error("Qwen reflection analysis has an invalid structure.");
   }
 
   if (!Array.isArray(parsed.highlights)) {
-    throw new Error(
-      'Qwen reflection analysis highlights must be an array.'
-    );
+    throw new Error("Qwen reflection analysis highlights must be an array.");
   }
 
   if (!Array.isArray(parsed.challenges)) {
-    throw new Error(
-      'Qwen reflection analysis challenges must be an array.'
-    );
+    throw new Error("Qwen reflection analysis challenges must be an array.");
   }
 
   if (!Array.isArray(parsed.learnings)) {
-    throw new Error(
-      'Qwen reflection analysis learnings must be an array.'
-    );
+    throw new Error("Qwen reflection analysis learnings must be an array.");
   }
 
   if (!Array.isArray(parsed.goalAlignment)) {
-    throw new Error(
-      'Qwen reflection analysis goalAlignment must be an array.'
-    );
+    throw new Error("Qwen reflection analysis goalAlignment must be an array.");
   }
 
   if (!Array.isArray(parsed.recommendedActions)) {
     throw new Error(
-      'Qwen reflection analysis recommendedActions must be an array.'
+      "Qwen reflection analysis recommendedActions must be an array.",
     );
   }
-  if (
-    !parsed.progressAnalysis ||
-    typeof parsed.progressAnalysis !== 'object'
-  ) {
+  if (!parsed.progressAnalysis || typeof parsed.progressAnalysis !== "object") {
     throw new Error(
-      'Qwen reflection analysis progressAnalysis must be an object.'
+      "Qwen reflection analysis progressAnalysis must be an object.",
     );
   }
 
   if (
-    typeof parsed.progressAnalysis.completedCount !== 'number' ||
-    typeof parsed.progressAnalysis.pendingCount !== 'number' ||
-    typeof parsed.progressAnalysis.inProgressCount !== 'number' ||
-    typeof parsed.progressAnalysis.cancelledCount !== 'number' ||
-    typeof parsed.progressAnalysis.summary !== 'string'
+    typeof parsed.progressAnalysis.completedCount !== "number" ||
+    typeof parsed.progressAnalysis.pendingCount !== "number" ||
+    typeof parsed.progressAnalysis.inProgressCount !== "number" ||
+    typeof parsed.progressAnalysis.cancelledCount !== "number" ||
+    typeof parsed.progressAnalysis.summary !== "string"
   ) {
     throw new Error(
-      'Qwen reflection analysis progressAnalysis has an invalid structure.'
+      "Qwen reflection analysis progressAnalysis has an invalid structure.",
     );
   }
 
-return {
-  summary: parsed.summary,
+  return {
+    summary: parsed.summary,
 
-  moodAnalysis:
-    parsed.moodAnalysis,
+    moodAnalysis: parsed.moodAnalysis,
 
-  productivityAnalysis:
-    parsed.productivityAnalysis,
+    productivityAnalysis: parsed.productivityAnalysis,
 
-  highlights:
-    parsed.highlights,
+    highlights: parsed.highlights,
 
-  challenges:
-    parsed.challenges,
+    challenges: parsed.challenges,
 
-  learnings:
-    parsed.learnings,
+    learnings: parsed.learnings,
 
-  goalAlignment:
-    parsed.goalAlignment.map((item) => ({
+    goalAlignment: parsed.goalAlignment.map((item) => ({
       goal: item.goal,
       alignment: item.alignment,
       reason: item.reason,
     })),
 
-  progressAnalysis: {
-    completedCount:
-      parsed.progressAnalysis.completedCount,
+    progressAnalysis: {
+      completedCount: parsed.progressAnalysis.completedCount,
 
-    pendingCount:
-      parsed.progressAnalysis.pendingCount,
+      pendingCount: parsed.progressAnalysis.pendingCount,
 
-    inProgressCount:
-      parsed.progressAnalysis.inProgressCount,
+      inProgressCount: parsed.progressAnalysis.inProgressCount,
 
-    cancelledCount:
-      parsed.progressAnalysis.cancelledCount,
+      cancelledCount: parsed.progressAnalysis.cancelledCount,
 
-    summary:
-      parsed.progressAnalysis.summary,
-  },
+      summary: parsed.progressAnalysis.summary,
+    },
 
-  recommendedActions:
-    parsed.recommendedActions.map((action) => ({
+    recommendedActions: parsed.recommendedActions.map((action) => ({
       title: action.title,
       reason: action.reason,
     })),
-};
+  };
 }
